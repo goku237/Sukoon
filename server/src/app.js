@@ -6,11 +6,17 @@ import podcastRoutes from "./routes/podcast.routes.js";
 import playerRoutes from "./routes/player.routes.js";
 import playlistRoutes from "./routes/playlists.routes.js";
 import likesRoutes from "./routes/likes.routes.js";
+
 import { supabase } from "./config/supabaseClient.js";
+
+import adminRoutes from "./routes/admin.routes.js";
+
 
 
 
 const app = express();
+// ADMIN ROUTES (moved after app initialization)
+app.use("/admin", adminRoutes);
 
 app.use(cors());
 app.use(express.json());

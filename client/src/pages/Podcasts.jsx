@@ -1,124 +1,62 @@
 import { useEffect, useState } from "react";
-import { usePlayer } from "../context/PlayerContext";
-import AddToPlaylist from "../components/AddToPlaylist";
-import LikeButton from "../components/LikeButton";
+import { supabase } from "../services/supabaseClient";
 
 
 export default function Podcasts() {
-  const [query, setQuery] = useState("");
-  const [episodes, setEpisodes] = useState([]);
-  const [durations, setDurations] = useState({});
-  const { playTrack } = usePlayer();
+  const [podcasts, setPodcasts] = useState([]);
+  const [search, setSearch] = useState("");
 
-  const searchPodcasts = async () => {
-    const res = await fetch(
-      `http://localhost:5000/api/podcasts/search?q=${query}`
-    );
-    const data = await res.json();
-    setEpisodes(data.results || []);
-  };
-
-  /* LOAD DURATIONS */
   useEffect(() => {
-    episodes.forEach((ep) => {
-      if (!ep.audio || durations[ep.id]) return;
+    fetchPodcasts();
+  }, []);
 
-      const audio = new Audio(ep.audio);
-      audio.addEventListener("loadedmetadata", () => {
-        setDurations((prev) => ({
-          ...prev,
-          [ep.id]: audio.duration
-        }));
-      });
-    });
-  }, [episodes]);
+  async function fetchPodcasts(query = "") {
+    let supaQuery = supabase
+      .from("media_items")
+      .select("*")
+      .eq("type", "podcast")
+      .order("created_at", { ascending: false });
 
-  const formatTime = (seconds) => {
-    if (!seconds) return "--:--";
-    const m = Math.floor(seconds / 60);
-    const s = Math.floor(seconds % 60);
-    return `${m}:${s.toString().padStart(2, "0")}`;
-  };
+    if (query.trim() !== "") {
+      supaQuery = supaQuery.ilike("title", `%${query}%`);
+    }
+
+    const { data, error } = await supaQuery;
+    if (!error) setPodcasts(data);
+    else console.error(error);
+  }
 
   return (
-    <div style={{ paddingBottom: "80px" }}>
+    <div className="page">
       <h1>Podcasts</h1>
 
-      <input
-        placeholder="Search podcasts"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-      <button onClick={searchPodcasts}>Search</button>
+      <div style={{ display: "flex", gap: "10px" }}>
+        <input
+          placeholder="Search podcasts..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <button onClick={() => fetchPodcasts(search)}>Search</button>
+      </div>
 
-      {episodes.map((ep) => {
-        const podcastItem = {
-          item_id: ep.id,
-          item_type: "podcast",
-          title: ep.title_original,
-          audio_url: ep.audio
-        };
+      {podcasts.length === 0 && <p>No podcasts found.</p>}
 
-        const likeItem = {
-          item_id: ep.id,
-          item_type: "podcast",
-          title: ep.title_original,
-          audio_url: ep.audio
-        };
-
-
-
-        return (
-          <div
-            key={ep.id}
-            style={{
-              marginTop: "15px",
-              paddingBottom: "10px",
-              borderBottom: "1px solid #444"
-            }}
-          >
-            <p>
-              {ep.title_original} ·{" "}
-              <small>{formatTime(durations[ep.id])}</small>
-            </p>
-
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button
-                onClick={() =>
-                  playTrack({
-                    title: ep.title_original,
-                    audioUrl: ep.audio,
-                    type: "podcast"
-                  })
-                }
-              >
-                ▶
-              </button>
-
-              <AddToPlaylist item={podcastItem} />
+      <div>
+        {podcasts.map((pod) => (
+          <div key={pod.id} style={{
+            display: 'flex', alignItems: 'center', gap: 16, padding: '8px 0', borderBottom: '1px solid #222'
+          }}>
+            <img src={pod.cover_url} alt={pod.title} style={{ width: 48, height: 48, borderRadius: 8, objectFit: 'cover', background: '#222' }} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 600, fontSize: 16, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pod.title}</div>
+              <div style={{ fontSize: 14, color: '#aaa', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pod.author || pod.publisher}</div>
             </div>
-
-            <LikeButton item={likeItem} />
-
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button
-                onClick={() =>
-                  playTrack({
-                    title: ep.title_original,
-                    audioUrl: ep.audio,
-                    type: "podcast"
-                  })
-                }
-              >
-                ▶
-              </button>
-
-              <AddToPlaylist item={podcastItem} />
-              <LikeButton item={likeItem} />
+            <div style={{ minWidth: 120 }}>
+              <audio controls src={pod.audio_url} style={{ width: 120, verticalAlign: 'middle' }} />
             </div>
-         </div>
-        );
-      })}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

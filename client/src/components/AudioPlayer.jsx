@@ -27,6 +27,13 @@ export default function AudioPlayer() {
         max={duration}
         value={progress}
         readOnly
+        style={{
+          width: "60vw",
+          height: "8px",
+          accentColor: "#ff4d4d",
+          margin: "16px 0",
+          borderRadius: "4px"
+        }}
       />
     </div>
   );

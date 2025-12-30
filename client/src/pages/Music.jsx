@@ -1,111 +1,59 @@
-import { useState } from "react";
-import { usePlayer } from "../context/PlayerContext";
-import AddToPlaylist from "../components/AddToPlaylist";
-import LikeButton from "../components/LikeButton";
-
-
-const tracks = [
-  {
-    id: 1,
-    title: "Dreams",
-    artist: "Demo Artist",
-    audioUrl:
-      "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
-  },
-  {
-    id: 2,
-    title: "Night Ride",
-    artist: "Demo Artist",
-    audioUrl:
-      "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
-  },
-  {
-    id: 3,
-    title: "Sunset",
-    artist: "Demo Artist",
-    audioUrl:
-      "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"
-  }
-];
+import { useEffect, useState } from "react";
+import { supabase } from "../services/supabaseClient";
+import SongRow from "../components/SongRow";
 
 export default function Music() {
-  const { playTrack, trackDurations } = usePlayer();
-  const [durations, setDurations] = useState({});
-  
+  const [songs, setSongs] = useState([]);
+  const [playlists, setPlaylists] = useState([]);
+  const [user, setUser] = useState(null);
 
-  const formatTime = (seconds) => {
-    if (!seconds || isNaN(seconds)) return "--:--";
-    const m = Math.floor(seconds / 60);
-    const s = Math.floor(seconds % 60);
-    return `${m}:${s.toString().padStart(2, "0")}`;
-  };
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user);
+      fetchSongs();
+      fetchPlaylists(data.user.id);
+    });
+  }, []);
+
+  async function fetchSongs() {
+    const { data } = await supabase
+      .from("media_items")
+      .select("*")
+      .eq("type", "music");
+
+    setSongs(data || []);
+  }
+
+  async function fetchPlaylists(uid) {
+    const { data } = await supabase
+      .from("playlists")
+      .select("*")
+      .eq("user_id", uid);
+
+    setPlaylists(data || []);
+  }
+
+  // Refresh songs after like or playlist add
+  function handleLikeChange() {
+    fetchSongs();
+  }
+  function handlePlaylistChange() {
+    fetchPlaylists(user?.id);
+  }
 
   return (
-    <div style={{ paddingBottom: "80px" }}>
+    <div>
       <h1>Music</h1>
-
-      {tracks.map((track) => {
-        const songItem = {
-          item_id: track.id,
-          item_type: "song",
-          title: track.title,
-          audio_url: track.audioUrl  
-        };
-
-        const likeItem = {
-          item_id: track.id,
-          item_type: "song",
-          title: track.title,
-          audio_url: track.audioUrl   // ✅ must be audio_url
-        };
-
-
-
-        return (
-          <div
-            key={track.id}
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: "12px 0",
-              borderBottom: "1px solid #333"
-            }}
-          >
-            {/* 🔹 HIDDEN AUDIO (DURATION SOURCE) */}
-            <audio
-              src={track.audioUrl}
-              preload="metadata"
-              style={{ display: "none" }}
-              onLoadedMetadata={(e) => {
-                setDurations((prev) => ({
-                  ...prev,
-                  [track.id]: e.target.duration
-                }));
-              }}
-            />
-
-            {/* INFO */}
-            <div>
-              <div>{track.title}</div>
-              <small style={{ opacity: 0.7 }}>
-                {track.artist} · {formatTime(trackDurations[track.audioUrl])}
-              </small>  
-            </div>
-
-            {/* ACTIONS */}
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button onClick={() => playTrack(track)}>▶</button>
-              <AddToPlaylist item={songItem} />
-            </div>
-              <div style={{ display: "flex", gap: "10px" }}>
-                <LikeButton item={likeItem} />
-              </div>
-
-
-          </div>
-        );
-      })}
+      {songs.map((song) => (
+        <SongRow
+          key={song.id}
+          song={song}
+          user={user}
+          playlists={playlists}
+          onLikeChange={handleLikeChange}
+          onPlaylistChange={handlePlaylistChange}
+        />
+      ))}
     </div>
   );
 }

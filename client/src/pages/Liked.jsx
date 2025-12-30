@@ -1,47 +1,46 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
-import { usePlayer } from "../context/PlayerContext";
+import { supabase } from "../services/supabaseClient";
+import SongRow from "../components/SongRow";
 
 export default function Liked() {
-  const { user } = useAuth();
-  const { playTrack } = usePlayer();
-  const [items, setItems] = useState([]);
+  const [songs, setSongs] = useState([]);
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
-    if (!user) return;
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user);
+      fetchLiked(data.user.id);
+    });
+  }, []);
 
-    fetch(`http://localhost:5000/likes?userId=${user.id}`)
-      .then((res) => res.json())
-      .then((data) => {
-        console.log("LIKED:", data);
-        setItems(data);
-      });
-  }, [user]);
+  async function fetchLiked(uid) {
+    const { data } = await supabase
+      .from("liked_items")
+      .select("media_items(*)")
+      .eq("user_id", uid);
+
+    setSongs(data.map((d) => d.media_items));
+  }
+
+  function handleLikeChange(action, songId) {
+    if (action === "remove") {
+      setSongs((prev) => prev.filter((s) => s.id !== songId));
+    }
+  }
 
   return (
-    <div style={{ padding: 20 }}>
-      <h2>❤️ Liked Songs</h2>
+    <div>
+      <h1>Liked Songs</h1>
 
-      {items.length === 0 && <p>No liked songs yet</p>}
+      {songs.map((song) => (
+        <SongRow
+          key={song.id}
+          song={song}
+          user={user}
+          forceLiked={true}
+          onLikeChange={handleLikeChange}
+        />
 
-      {items.map((item) => (
-        <div
-          key={item.id}
-          onClick={() =>
-            playTrack({
-              title: item.title,
-              audioUrl: item.audio_url,
-              type: item.item_type
-            })
-          }
-          style={{
-            padding: "10px 0",
-            borderBottom: "1px solid #333",
-            cursor: "pointer"
-          }}
-        >
-          🎵 {item.title}
-        </div>
       ))}
     </div>
   );

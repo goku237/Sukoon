@@ -14,7 +14,7 @@ export default function Home() {
   useEffect(() => {
     if (!user) return;
 
-    fetch(`http://localhost:5000/playlists?userId=${user.id}`)
+    fetch(`http://localhost:5000/playlists?user_id=${user.id}`)
       .then((res) => res.json())
       .then(setPlaylists);
   }, [user]);
@@ -33,11 +33,7 @@ export default function Home() {
     });
   }, [currentTrack]);
 
-  useEffect(() => {
-  fetch(`http://localhost:5000/recently-played?userId=${user.id}`)
-    .then(res => res.json())
-    .then(setRecentlyPlayed);
-}, []);
+// Removed invalid useEffect that caused a syntax error
 
 
   return (
@@ -60,6 +56,10 @@ export default function Home() {
 
         <Link to="/liked">
           <button className="home-btn">❤️ Liked Songs</button>
+        </Link>
+
+        <Link to="/admin/upload">
+          <button className="home-btn">⬆️ Admin Upload</button>
         </Link>
       </div>
 
@@ -120,13 +120,11 @@ export default function Home() {
           <h3>Your Playlists</h3>
 
           <Link to="/playlists">
-            <button style={{ fontSize: "14px" }}>➕ Create</button>
+            <button style={{ fontSize: "14px" }}>➕ My Playlists</button>
           </Link>
         </div>
 
-        {playlists.length === 0 && (
-          <p style={{ opacity: 0.6 }}>No playlists yet</p>
-        )}
+        {/* Removed 'No playlists yet' message */}
 
         <div
           style={{
@@ -137,22 +135,24 @@ export default function Home() {
           }}
         >
           {playlists.map((playlist) => (
-            <Link
-              key={playlist.id}
-              to={`/playlists/${playlist.id}`}
-              style={{ textDecoration: "none", color: "inherit" }}
-            >
-              <div
-                style={{
-                  minWidth: "160px",
-                  padding: "14px",
-                  borderRadius: "10px",
-                  background: "#1e1e1e"
-                }}
+            <div key={playlist.id} style={{ display: "flex", alignItems: "center" }}>
+              <Link
+                to={`/playlists/${playlist.id}`}
+                style={{ textDecoration: "none", color: "inherit" }}
               >
-                🎶 {playlist.name}
-              </div>
-            </Link>
+                <div
+                  style={{
+                    minWidth: "160px",
+                    padding: "14px",
+                    borderRadius: "10px",
+                    background: "#1e1e1e"
+                  }}
+                >
+                  🎶 {playlist.name}
+                </div>
+              </Link>
+              {/* Optionally add a delete playlist button here if needed */}
+            </div>
           ))}
         </div>
       </div>

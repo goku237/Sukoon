@@ -17,12 +17,22 @@ export default function PlaylistDetail() {
 
   /* REMOVE ITEM FROM PLAYLIST */
   const removeItem = async (itemId) => {
-    await fetch(
-      `http://localhost:5000/playlists/items/${itemId}`,
-      { method: "DELETE" }
-    );
-
-    setItems((prev) => prev.filter((i) => i.id !== itemId));
+    try {
+      const res = await fetch(
+        `http://localhost:5000/playlists/${id}/items/${itemId}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        alert("Failed to remove item: " + (data.error?.message || res.statusText));
+        console.error("Remove error:", data);
+        return;
+      }
+      setItems((prev) => prev.filter((i) => i.id !== itemId));
+    } catch (err) {
+      alert("Network or server error removing item");
+      console.error(err);
+    }
   };
 
   /* FORMAT TIME */
@@ -67,16 +77,35 @@ export default function PlaylistDetail() {
             }}
           >
             {/* ▶ TITLE */}
-            <div
-              onClick={() => playTrack(track)}
-              style={{
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis"
-              }}
-            >
-              🎵 {item.title}
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div
+                onClick={() => playTrack(track)}
+                style={{
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis"
+                }}
+              >
+                🎵 {item.title}
+              </div>
+              <button
+                onClick={() => removeItem(item.id)}
+                style={{
+                  background: "#ffeded",
+                  border: "1px solid #ff4d4d",
+                  color: "#ff4d4d",
+                  fontWeight: "bold",
+                  borderRadius: "4px",
+                  padding: "4px 12px",
+                  fontSize: "14px",
+                  cursor: "pointer",
+                  marginLeft: "10px"
+                }}
+                title="Remove from playlist"
+              >
+                Remove
+              </button>
             </div>
 
             {/* ⏱ DURATION */}
@@ -87,19 +116,7 @@ export default function PlaylistDetail() {
             {/* ❤️ LIKE */}
             <LikeButton item={likeItem} />
 
-            {/* ❌ REMOVE */}
-            <button
-              onClick={() => removeItem(item.id)}
-              style={{
-                background: "transparent",
-                border: "none",
-                color: "#ff4d4d",
-                fontSize: "18px",
-                cursor: "pointer"
-              }}
-            >
-              ✕
-            </button>
+            {/* ❌ REMOVE button moved above, only one per song */}
           </div>
         );
       })}

@@ -8,7 +8,10 @@ import Music from "../pages/Music";
 import Podcasts from "../pages/Podcasts";
 import Playlists from "../pages/Playlists";
 import PlaylistDetail from "../pages/PlaylistDetail";
+
+
 import Liked from "../pages/Liked";
+import AdminUpload from "../pages/AdminUpload";
 
 
 /* Auth */
@@ -84,6 +87,16 @@ export default function AppRoutes() {
             <Liked />
           </PrivateRoute>
       }
+      />
+
+      {/* ADMIN UPLOAD PAGE */}
+      <Route
+        path="/admin/upload"
+        element={
+          <PrivateRoute>
+            <AdminUpload />
+          </PrivateRoute>
+        }
       />
 
 

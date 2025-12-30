@@ -1,34 +1,38 @@
+
 import { useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { supabase } from "../services/supabaseClient";
 
-export default function CreatePlaylist({ onCreated }) {
+export default function CreatePlaylist({ userId, onCreated }) {
   const [name, setName] = useState("");
-  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
 
-  const createPlaylist = async () => {
-    if (!name.trim()) return;
-
-    await fetch("http://localhost:5000/playlists", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name,
-        userId: user.id
-      })
-    });
-
-    setName("");
-    onCreated && onCreated();
-  };
+  async function handleCreate() {
+    if (!name.trim() || !userId) return;
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("playlists")
+      .insert({ name, user_id: userId })
+      .select()
+      .single();
+    setLoading(false);
+    if (!error) {
+      setName("");
+      onCreated && onCreated(data);
+    }
+  }
 
   return (
     <div>
       <input
         placeholder="New playlist name"
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={e => setName(e.target.value)}
+        disabled={loading}
       />
-      <button onClick={createPlaylist}>Create</button>
+      <button onClick={handleCreate} disabled={loading || !name.trim()}>
+        {loading ? "Creating..." : "Create"}
+      </button>
     </div>
   );
 }
+

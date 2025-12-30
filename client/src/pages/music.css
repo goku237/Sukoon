@@ -1,0 +1,64 @@
+.music-page {
+  padding: 20px;
+  color: white;
+}
+
+.search {
+  padding: 8px 12px;
+  width: 300px;
+  margin-bottom: 20px;
+  background: #222;
+  color: white;
+  border: 1px solid #444;
+}
+
+.music-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.music-row {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 10px;
+  border-radius: 6px;
+  background: #181818;
+}
+
+.music-row:hover {
+  background: #282828;
+}
+
+.thumb {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.info {
+  flex: 1;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.artist {
+  font-size: 13px;
+  color: #aaa;
+}
+
+audio {
+  height: 30px;
+}
+
+.like-btn {
+  background: none;
+  border: none;
+  color: #1db954;
+  cursor: pointer;
+  font-size: 16px;
+}
