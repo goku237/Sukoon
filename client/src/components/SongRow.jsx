@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../services/supabaseClient";
-import "./songRow.css";
+import "./SongRow.css";
 
 export default function SongRow({
   song,
@@ -13,18 +13,12 @@ export default function SongRow({
   onPlaylistChange,
   forceLiked = false 
 }) {
-  const [showPlaylists, setShowPlaylists] = useState(false);
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(!!forceLiked);
 
-  // check liked status
   useEffect(() => {
-  if (forceLiked) {
-    setLiked(true);   // ❤️ always red on Liked page
-    return;
-  }
-
+  if (forceLiked) return;
   if (!user) return;
-
+  let cancelled = false;
   supabase
     .from("liked_items")
     .select("id")
@@ -32,10 +26,10 @@ export default function SongRow({
     .eq("item_id", song.id)
     .maybeSingle()
     .then(({ data }) => {
-      setLiked(!!data);
+      if (!cancelled) setLiked(!!data);
     });
+  return () => { cancelled = true; };
 }, [user, song.id, forceLiked]);
-
 
   async function toggleLike() {
     if (liked) {
@@ -45,7 +39,6 @@ export default function SongRow({
         .eq("user_id", user.id)
         .eq("item_id", song.id);
       setLiked(false);
-      // remove instantly from liked page
       onLikeChange && onLikeChange("remove", song.id);
     } else {
       await supabase.from("liked_items").insert({
@@ -53,11 +46,9 @@ export default function SongRow({
         item_id: song.id,
       });
       setLiked(true);
-      // refresh liked state in parent
       onLikeChange && onLikeChange("add", song.id);
     }
   }
-
 
   async function addToPlaylist(pid) {
     if (!pid) return;
@@ -65,7 +56,7 @@ export default function SongRow({
       console.error("User not logged in");
       return;
     }
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("playlist_items")
       .insert({ playlist_id: pid, media_id: song.id })
       .select()
@@ -77,7 +68,6 @@ export default function SongRow({
     onPlaylistChange && onPlaylistChange();
   }
 
-
   async function removeFromPlaylist() {
     await supabase
       .from("playlist_items")
@@ -87,8 +77,6 @@ export default function SongRow({
 
     onRemoved && onRemoved(song.id);
   }
-
-  
 
   return (
     <div className="song-row" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 0' }}>
@@ -102,7 +90,7 @@ export default function SongRow({
       </div>
       {user && (
         <button className="icon-btn" onClick={toggleLike} style={{ marginLeft: 8 }}>
-          {liked ? "❤️" : "🤍"}
+          {liked ? "?" : "?"}
         </button>
       )}
       {!inPlaylist && playlists.length > 0 && (
@@ -111,10 +99,10 @@ export default function SongRow({
           style={{ marginLeft: 8 }}
           onChange={e => {
             if (e.target.value) addToPlaylist(e.target.value);
-            e.target.selectedIndex = 0; // reset to plus
+            e.target.selectedIndex = 0;
           }}
         >
-          <option value="">＋</option>
+          <option value="">+</option>
           {playlists.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
@@ -122,11 +110,9 @@ export default function SongRow({
       )}
       {inPlaylist && (
         <button className="remove-btn" onClick={removeFromPlaylist} style={{ marginLeft: 8 }}>
-          ❌
+          x
         </button>
       )}
     </div>
   );
-
 }
-

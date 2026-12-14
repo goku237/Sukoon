@@ -1,0 +1,44 @@
+.media-card {
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  transition: background 0.25s ease, transform 0.15s ease;
+  cursor: pointer;
+}
+
+.media-card:hover {
+  background: var(--bg-hover);
+  transform: translateY(-1px);
+}
+
+.media-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.media-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.media-sub {
+  font-size: 13px;
+  color: var(--text-sub);
+}
+
+.media-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.media-card.active {
+  box-shadow: 0 0 0 1px rgba(29,185,84,0.6),
+              0 0 14px rgba(29,185,84,0.35);
+  background: #202020;
+}

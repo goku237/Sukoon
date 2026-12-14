@@ -1,4 +1,6 @@
+/* eslint-disable no-unused-vars */
 import { useAuth } from "../context/AuthContext";
+import { motion } from "framer-motion";
 
 export default function LikeButton({ item }) {
   const { user } = useAuth();
@@ -15,9 +17,17 @@ export default function LikeButton({ item }) {
         audio_url: item.audio_url
       })
     });
-
     alert("Liked!");
   };
 
-  return <button onClick={like}>❤️</button>;
+  return (
+    <motion.button
+      onClick={like}
+      whileTap={{ scale: 1.3 }}
+      transition={{ type: "spring", stiffness: 400 }}
+      style={{ background: "none", border: "none", fontSize: "1.5rem", cursor: "pointer" }}
+    >
+      ❤️
+    </motion.button>
+  );
 }

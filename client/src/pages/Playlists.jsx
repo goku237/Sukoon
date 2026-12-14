@@ -1,85 +1,83 @@
-
 import { useEffect, useState } from "react";
-import CreatePlaylist from "../components/CreatePlaylist";
-import AddToPlaylist from "../components/AddToPlaylist";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "../services/supabaseClient";
+import { useAuth } from "../context/AuthContext";
+import { localStore } from "../services/localStore";
 
 export default function Playlists() {
+  const { user } = useAuth();
+  const isDemo = user?.id === "demo-user";
   const [playlists, setPlaylists] = useState([]);
-  const [selectedPlaylist, setSelectedPlaylist] = useState(null);
-  const [songs, setSongs] = useState([]);
-  const [user, setUser] = useState(null);
+  const [name, setName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user);
-      if (data.user) fetchPlaylists(data.user.id);
-    });
-  }, []);
+    if (!user) return;
+    if (isDemo) { setPlaylists(localStore.get("playlists", [])); setLoading(false); return; }
+    (async () => {
+      setLoading(true);
+      const { data } = await supabase.from("playlists").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
+      setPlaylists(data || []); setLoading(false);
+    })();
+  }, [user, isDemo]);
 
-  async function fetchPlaylists(userId) {
-    const { data } = await supabase
-      .from("playlists")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
+  async function createPlaylist() {
+    const trimmed = name.trim();
+    if (!trimmed || !user) return;
+    if (isDemo) {
+      const next = [{ id: localStore.uid(), name: trimmed, songs: [] }, ...localStore.get("playlists", [])];
+      localStore.set("playlists", next); setPlaylists(next); setName(""); return;
+    }
+    await supabase.from("playlists").insert({ name: trimmed, user_id: user.id });
+    setName("");
+    const { data } = await supabase.from("playlists").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
     setPlaylists(data || []);
-    if (data && data.length > 0) setSelectedPlaylist(data[0]);
   }
 
-  async function fetchSongs(playlistId) {
-    const { data } = await supabase
-      .from("playlist_items")
-      .select("*, media_items(*)")
-      .eq("playlist_id", playlistId);
-    setSongs((data || []).map(row => row.media_items));
-  }
-
-  useEffect(() => {
-    if (selectedPlaylist) fetchSongs(selectedPlaylist.id);
-  }, [selectedPlaylist]);
-
-  function handleCreated(newPlaylist) {
-    fetchPlaylists(user.id);
-    setSelectedPlaylist(newPlaylist);
+  async function deletePlaylist(id, e) {
+    e.stopPropagation();
+    if (!window.confirm("Delete this playlist?")) return;
+    if (isDemo) {
+      const next = localStore.get("playlists", []).filter((x) => x.id !== id);
+      localStore.set("playlists", next); setPlaylists(next); return;
+    }
+    await supabase.from("playlist_items").delete().eq("playlist_id", id);
+    await supabase.from("playlists").delete().eq("id", id);
+    setPlaylists((p) => p.filter((x) => x.id !== id));
   }
 
   return (
-    <div style={{ padding: 20 }}>
-      <h1>Your Playlists</h1>
-      {user && <CreatePlaylist userId={user.id} onCreated={handleCreated} />}
-      <div style={{ margin: "20px 0" }}>
-        {playlists.map((pl) => (
-          <button key={pl.id} onClick={() => setSelectedPlaylist(pl)}>
-            {pl.name}
-          </button>
-        ))}
+    <div className="page-wrap">
+      <div className="row-between">
+        <div className="page-hero-sm" style={{ flex: 1 }}>
+          <div className="pill">Your library</div>
+          <h1 style={{ marginTop: 10 }}>Playlists</h1>
+          <p>Create collections for every mood. {isDemo ? "(demo mode: saved on this device)" : ""}</p>
+        </div>
       </div>
-      <div>
-        {selectedPlaylist ? (
-          <div>
-            <h2>{selectedPlaylist.name}</h2>
-            <div>
-              {songs.length === 0 ? (
-                <div>No songs in this playlist</div>
-              ) : (
-                songs.map(song => (
-                  <div key={song.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <img src={song.cover_url} alt={song.title} style={{ width: 48, height: 48, borderRadius: 8 }} />
-                    <div style={{ flex: 1 }}>
-                      <div>{song.title}</div>
-                      <div style={{ color: "#aaa" }}>{song.artist}</div>
-                    </div>
-                    <audio controls src={song.audio_url} style={{ width: 120 }} />
-                  </div>
-                ))
-              )}
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+        <input className="input-inline" value={name} onChange={(e) => setName(e.target.value)} placeholder="New playlist name" onKeyDown={(e) => e.key === "Enter" && createPlaylist()} />
+        <button className="btn-primary" onClick={createPlaylist}>Create playlist</button>
+      </div>
+      {loading ? (
+        <div className="card-grid">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 220, borderRadius: 18 }} />)}</div>
+      ) : playlists.length === 0 ? (
+        <div className="empty-state"><div className="empty-icon">?</div>No playlists yet. Create your first one.</div>
+      ) : (
+        <div className="card-grid">
+          {playlists.map((pl, i) => (
+            <div key={pl.id} className="music-card" onClick={() => navigate(`/playlists/${pl.id}`)} style={{ position: "relative" }}>
+              <div className="music-card-art" style={{ background: `linear-gradient(135deg, hsl(${260 + i * 18},60%,45%), #1a1428)` , display: "grid", placeItems: "center" }}>
+                {pl.cover_url ? <img src={pl.cover_url} alt={pl.name} loading="lazy" /> : <span style={{ fontSize: 42, color: "rgba(255,255,255,0.8)", fontFamily: "var(--font-display)", fontWeight: 800 }}>{pl.name?.slice(0, 1)?.toUpperCase() || "?"}</span>}
+              </div>
+              <div className="card-title">{pl.name}</div>
+              <div className="card-sub">{isDemo ? `${(pl.songs||[]).length} songs` : "Playlist"}</div>
+              <button onClick={(e) => deletePlaylist(pl.id, e)} className="icon-btn" title="Delete" style={{ position: "absolute", top: 10, right: 10, background: "rgba(0,0,0,0.35)" }}>?</button>
             </div>
-          </div>
-        ) : (
-          <div>Select a playlist to view songs</div>
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,19 @@
+# env / secrets
+.env
+*.env
+client/.env
+server/.env
+
+# deps/build
+node_modules/
+dist/
+build/
+.vite/
+
+# archives
+*.zip
+
+# OS/editor
+.DS_Store
+.vscode/
+node_modules/

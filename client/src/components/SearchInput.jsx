@@ -1,27 +1,28 @@
-import { useState, useCallback } from "react";
+import React from "react";
 
-export default function SearchInput({ onSearch }) {
-  const [value, setValue] = useState("");
-  const [timer, setTimer] = useState(null);
-
-  const handleChange = (e) => {
-    const val = e.target.value;
-    setValue(val);
-    if (timer) clearTimeout(timer);
-    setTimer(
-      setTimeout(() => {
-        onSearch(val);
-      }, 400)
-    );
-  };
-
+export default function SearchInput({
+  value,
+  onChange,
+  placeholder = "Search..."
+}) {
   return (
-    <input
-      type="text"
-      placeholder="Search music or podcasts..."
-      value={value}
-      onChange={handleChange}
-      style={{ width: "100%", padding: 8, fontSize: 16 }}
-    />
+    <div style={{ marginBottom: "16px" }}>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        style={{
+          width: "100%",
+          padding: "10px 14px",
+          borderRadius: "8px",
+          border: "1px solid #333",
+          backgroundColor: "#121212",
+          color: "#fff",
+          fontSize: "14px",
+          outline: "none"
+        }}
+      />
+    </div>
   );
 }

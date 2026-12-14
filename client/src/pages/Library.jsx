@@ -7,9 +7,7 @@ export default function Library() {
   const [playlists, setPlaylists] = useState([]);
 
   const fetchPlaylists = async () => {
-    const res = await fetch(
-      `http://localhost:5000/playlists?userId=${user.id}`
-    );
+    const res = await fetch
     const data = await res.json();
     setPlaylists(data);
   };
@@ -19,7 +17,17 @@ export default function Library() {
   }, []);
 
   return (
-    <div>
+    <div
+      style={{
+        position: "relative",
+        minHeight: "100vh",
+        background: "var(--bg-main)",
+        color: "var(--text-main)",
+        padding: "2rem",
+        maxWidth: "900px",
+        margin: "0 auto"
+      }}
+    >
       <h2>Your Playlists</h2>
 
       <CreatePlaylist onCreated={fetchPlaylists} />

@@ -1,0 +1,8 @@
+.page-header {
+  font-size: 32px;
+  font-weight: 800;
+  margin-bottom: 22px;
+  background: linear-gradient(90deg, #1db954, #6aff9f);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
